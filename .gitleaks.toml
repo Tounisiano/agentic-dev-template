@@ -1,0 +1,43 @@
+# Gitleaks — Configuration de détection de secrets
+# Doc : https://github.com/gitleaks/gitleaks
+
+title = "Agentic Dev Template — Secret Detection Rules"
+
+# ── Règles supplémentaires ────────────────────────────────────────────────────
+[[rules]]
+id = "generic-api-key"
+description = "Clé API générique"
+regex = '''(?i)(api[_-]?key|apikey|api[_-]?secret)['":\s=]+['"]\s*([a-z0-9_\-]{20,})'''
+tags = ["api", "generic"]
+
+[[rules]]
+id = "jwt-token"
+description = "JWT hardcodé"
+regex = '''eyJ[A-Za-z0-9-_=]+\.eyJ[A-Za-z0-9-_=]+\.[A-Za-z0-9-_.+/=]+'''
+tags = ["jwt"]
+
+[[rules]]
+id = "postgres-url"
+description = "URL PostgreSQL avec mot de passe"
+regex = '''postgresql(?:s)?://[^:]+:([^@\s]+)@'''
+tags = ["database", "password"]
+
+# ── Fichiers à ignorer ────────────────────────────────────────────────────────
+[allowlist]
+description = "Fichiers à ignorer (templates, fixtures de test)"
+paths = [
+    ".env.example",
+    "**/.env.example",
+    "k8s/02-secret.yaml",         # contient uniquement des CHANGE_ME
+    "docs/SECURITY.md",           # documentation — exemples de code
+    "scripts/generate-secrets.sh",# script de génération — pas de vraies valeurs
+]
+
+# Patterns autorisés (placeholders)
+regexes = [
+    "CHANGE_ME",
+    "your-secret-here",
+    "xxx",
+    "example",
+    "placeholder",
+]

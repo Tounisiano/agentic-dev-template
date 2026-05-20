@@ -1,0 +1,58 @@
+name: Bug report
+description: Report a problem with the template / Signaler un problème avec le template
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. Please check open issues first.
+        *Merci de signaler ce problème. Vérifiez d'abord les issues ouvertes.*
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Problem description / Description du problème
+      description: Clearly describe what isn't working. / Décrivez clairement ce qui ne fonctionne pas.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce / Étapes pour reproduire
+      placeholder: |
+        1. Fork the template / Forker le template
+        2. Run /spec-to-code docs/SPEC.md
+        3. Observe the error / Observer l'erreur...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior / Comportement attendu
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected component / Composant concerné
+      options:
+        - CLAUDE.md
+        - Slash command (.claude/commands/)
+        - CI/CD (GitHub Actions)
+        - CI/CD (Jenkins)
+        - Documentation (docs/)
+        - Scripts
+        - docker-compose / .env
+        - Other / Autre
+    validations:
+      required: true
+
+  - type: input
+    id: claude-version
+    attributes:
+      label: Claude Code version
+      placeholder: "result of: claude --version"

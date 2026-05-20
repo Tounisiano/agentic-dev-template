@@ -1,0 +1,71 @@
+# ── Secrets — JAMAIS commiter ──────────────────────────────────────────────
+.env
+.env.local
+.env.production
+*.env
+!.env.example
+!**/.env.example
+
+# Secrets K8s générés localement
+k8s/*-generated.yaml
+k8s/*-filled.yaml
+
+# Clés TLS locales
+*.pem
+*.key
+*.crt
+tls.crt
+tls.key
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ── Node.js ───────────────────────────────────────────────────────────────────
+node_modules/
+dist/
+.next/
+.nuxt/
+.vite/
+*.tsbuildinfo
+
+# ── IDE ───────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+.dockerignore
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Tests ─────────────────────────────────────────────────────────────────────
+test-results.xml
+coverage/
+
+# ── Modèles ML (volumineux) ───────────────────────────────────────────────────
+models/
+*.bin
+*.safetensors
+*.gguf
+
+# ── Session de travail (Claude Code) ─────────────────────────────────────────
+SESSION.md
+.claude/settings.local.json

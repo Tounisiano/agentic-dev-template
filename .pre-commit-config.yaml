@@ -1,0 +1,55 @@
+# pre-commit — Vérifications locales avant chaque commit
+#
+# Installation : pip install pre-commit && pre-commit install
+# Mise à jour  : pre-commit autoupdate
+# Lancer manuellement : pre-commit run --all-files
+
+repos:
+  # ── Détection de secrets ──────────────────────────────────────────────────────
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.4
+    hooks:
+      - id: gitleaks
+
+  # ── Qualité générale ──────────────────────────────────────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+        args: [--unsafe]        # autorise les tags YAML custom (ex: !reference GitLab CI)
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: no-commit-to-branch
+        args: [--branch, main, --branch, master]
+
+  # ── [À ADAPTER] Python — décommenter si stack Python ─────────────────────────
+  # - repo: https://github.com/astral-sh/ruff-pre-commit
+  #   rev: v0.4.0
+  #   hooks:
+  #     - id: ruff
+  #       args: [--fix]
+  #     - id: ruff-format
+
+  # ── [À ADAPTER] TypeScript/JavaScript — décommenter si stack TS/JS ───────────
+  # - repo: https://github.com/pre-commit/mirrors-eslint
+  #   rev: v8.57.0
+  #   hooks:
+  #     - id: eslint
+  #       files: \.(ts|tsx|js|jsx)$
+  #       types: [file]
+  #       additional_dependencies:
+  #         - eslint@8.57.0
+  #         - typescript@5
+
+  # ── [À ADAPTER] Markdown ─────────────────────────────────────────────────────
+  # - repo: https://github.com/igorshubovych/markdownlint-cli
+  #   rev: v0.39.0
+  #   hooks:
+  #     - id: markdownlint
+  #       args: [--disable, MD013]   # désactive la règle de longueur de ligne

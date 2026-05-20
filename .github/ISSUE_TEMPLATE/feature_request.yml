@@ -1,0 +1,34 @@
+name: Feature request
+description: Suggest an improvement to the template / Proposer une amélioration au template
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve? / Quel problème résoudre ?
+      description: Describe the need or current limitation. / Décrivez le besoin ou la limitation actuelle.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution / Solution proposée
+      description: Describe what you want to add or change. / Décrivez ce que vous souhaitez ajouter ou modifier.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered / Alternatives considérées
+      description: Have you considered other approaches? / Avez-vous envisagé d'autres approches ?
+
+  - type: checkboxes
+    id: genericity
+    attributes:
+      label: Verification / Vérification
+      options:
+        - label: This feature is useful for most projects, not specific to one framework or language. / Cette feature est utile pour la majorité des projets, pas spécifique à un framework ou langage.
+          required: true

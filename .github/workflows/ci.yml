@@ -1,0 +1,253 @@
+name: CI — Tests & Quality
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ── Template structure validation (always runs, always passes if structure is intact) ──
+  validate-template:
+    name: Template Structure
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required files exist
+        run: |
+          required_files=(
+            "CLAUDE.md"
+            ".env.example"
+            ".pre-commit-config.yaml"
+            "docker-compose.yml"
+            "CONTRIBUTING.md"
+          )
+          required_dirs=(
+            ".claude/commands"
+            "docs"
+            ".github/workflows"
+            "scripts"
+          )
+          required_commands=(
+            ".claude/commands/spec-to-code.md"
+            ".claude/commands/new-feature.md"
+            ".claude/commands/test-gen.md"
+            ".claude/commands/security-check.md"
+            ".claude/commands/pre-push.md"
+            ".claude/commands/doc-sync.md"
+            ".claude/commands/adr.md"
+            "docs/SPEC.md"
+            "docs/DESIGN.md"
+            "docs/SECURITY.md"
+            "docs/ROADMAP.md"
+          )
+          fail=0
+          for f in "${required_files[@]}"; do
+            [ -f "$f" ] || { echo "MISSING FILE: $f"; fail=1; }
+          done
+          for d in "${required_dirs[@]}"; do
+            [ -d "$d" ] || { echo "MISSING DIR: $d"; fail=1; }
+          done
+          for c in "${required_commands[@]}"; do
+            [ -f "$c" ] || { echo "MISSING COMMAND: $c"; fail=1; }
+          done
+          [ $fail -eq 0 ] && echo "Template structure OK" || exit 1
+
+  # ── Backend (only runs if backend/ exists — skipped in base template) ────────
+  backend:
+    name: Backend — Tests & Lint
+    runs-on: ubuntu-latest
+    if: ${{ hashFiles('backend/requirements.txt') != '' }}
+
+    # [TO ADAPT] Services your tests need
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: testdb
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # [TO ADAPT] Your Python/Node/Java version
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt -r requirements-test.txt
+
+      # [TO ADAPT] Your linter
+      - name: Lint (ruff)
+        working-directory: backend
+        run: ruff check . --output-format=github
+
+      # [TO ADAPT] Your type checker
+      - name: Type check (mypy)
+        working-directory: backend
+        run: mypy app/ --ignore-missing-imports
+        continue-on-error: true
+
+      - name: Tests + coverage
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/testdb
+          SECRET_KEY: test-secret-key-minimum-32-characters-long
+          REDIS_URL: redis://localhost:6379
+          # [TO ADAPT] Add your test environment variables
+        run: |
+          pytest -v \
+            --cov=app \
+            --cov-report=xml \
+            --cov-report=term-missing \
+            --cov-fail-under=85
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        with:
+          file: backend/coverage.xml
+          flags: backend
+        continue-on-error: true
+
+  # ── Frontend (only runs if frontend/ exists — skipped in base template) ──────
+  frontend:
+    name: Frontend — Tests & Lint
+    runs-on: ubuntu-latest
+    if: ${{ hashFiles('frontend/package.json') != '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      # [TO ADAPT] Your frontend linter
+      - name: Lint (ESLint)
+        working-directory: frontend
+        run: npm run lint
+
+      # [TO ADAPT] TypeScript type check
+      - name: Type check
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+      # [TO ADAPT] Your frontend tests (Jest, Vitest, Playwright...)
+      - name: Unit tests
+        working-directory: frontend
+        run: npm run test -- --coverage --passWithNoTests
+
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+
+  # ── Dependency audit (only runs if requirements/package files exist) ─────────
+  audit:
+    name: Dependency Audit
+    runs-on: ubuntu-latest
+    if: ${{ hashFiles('backend/requirements.txt') != '' || hashFiles('frontend/package.json') != '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        if: ${{ hashFiles('backend/requirements.txt') != '' }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: pip-audit (Python)
+        if: ${{ hashFiles('backend/requirements.txt') != '' }}
+        working-directory: backend
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt || true
+
+      - name: Setup Node.js
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: npm audit (Node)
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        working-directory: frontend
+        run: npm audit --audit-level=high || true
+
+  # ── Migrations check (only runs if alembic exists) ───────────────────────────
+  migrations:
+    name: Migrations Check
+    runs-on: ubuntu-latest
+    needs: [backend]
+    if: ${{ hashFiles('backend/alembic.ini') != '' }}
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: testdb
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt
+
+      - name: Check migrations up-to-date (Alembic)
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/testdb
+          SECRET_KEY: test-secret-key-minimum-32-characters-long
+          REDIS_URL: redis://localhost:6379
+        run: |
+          alembic upgrade head
+          alembic check
